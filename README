@@ -16,3 +16,68 @@ several of them using the reStructuredText markup notation.
 Please read the Documentation/process/changes.rst file, as it contains the
 requirements for building and running the kernel, and information about
 the problems which may result by upgrading your kernel.
+
+AMD IBS
+============
+This is base on: [x86: ibs: Enable IBS profiling for memory accesses](https://github.com/AMDESE/linux-mm/commit/ac3cd2628951c2ce76f57ebd2f5b408ec1700d61)
+
+
+There are two ways to use AMD IBS: one is to use the AMD IBS driver provided in this repository, and the other is to use the framework provided by Damon, the link of which is as follows.
+
+[mm/damon: hardware-sampled access reports + AMD IBS Op example](https://lore.kernel.org/all/20260516223439.4033-1-ravis.opensrc@gmail.com/)
+
+Usage:
+========================
+Enable AMD IBS with freq 100000, no cgroup filter
+```
+echo y,100000, | sudo tee /sys/kernel/mm/lru_gen_IBS_enable
+```
+if action success, will dump info into dmesg like below
+```
+IBS profiling is enabled with frequency 100000
+```
+
+
+Disable AMD IBS
+```
+echo n | sudo tee /sys/kernel/mm/lru_gen_IBS_enable
+```
+if action success, will dump info into dmesg like below
+```
+IBS profiling disabled
+```
+
+Enable AMD IBS with freq 100000, with cgroup filter
+```
+echo y,100000,<cg_id> | sudo tee /sys/kernel/mm/lru_gen_IBS_enable
+```
+Using following to get cg_id
+```
+stat -c %i <cg_route>
+
+Example:
+stat -c %i /sys/fs/cgroup/stress_test
+```
+
+Get AMD IBS info, using debugfs or bpftrace
+- Debugfs
+```
+cat /sys/kernel/debug/ibs_heat/samples
+```
+- bpftrace
+```
+sudo bpftrace -e 'tracepoint:ibs:ibs_mem_access { printf("pfn=%lx paddr=%lx laddr=%lx rip=%lx pid=%d jiffies=%lu", args->pfn, args->paddr, args->laddr, args->rip, args->pid, args->time); }'
+
+```
+will get following
+```
+pfn=28befb paddr=28befbfa0 laddr=1f64cfa0 rip=43ff16 pid=6980 cgroup_id=19025 jiffies=4294943496 is_file_backed=0
+pfn=4f1118 paddr=4f11180c0 laddr=269d20c0 rip=43ff16 pid=6980 cgroup_id=19025 jiffies=4294943497 is_file_backed=0
+pfn=233d88 paddr=233d88880 laddr=2a58b880 rip=43ff16 pid=6980 cgroup_id=19025 jiffies=4294943497 is_file_backed=0
+pfn=3d4fa8 paddr=3d4fa82c8 laddr=286392c8 rip=43ff03 pid=6980 cgroup_id=19025 jiffies=4294943499 is_file_backed=0
+pfn=1a82ca paddr=1a82ca500 laddr=239ca500 rip=43ff16 pid=6980 cgroup_id=19025 jiffies=4294943499 is_file_backed=0
+pfn=28f9f2 paddr=28f9f2968 laddr=234d3968 rip=43ff03 pid=6980 cgroup_id=19025 jiffies=4294943500 is_file_backed=0
+...
+```
+
+
