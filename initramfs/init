@@ -1,0 +1,11 @@
+#!/bin/sh
+set -ex
+mount -t proc proc /proc
+mount -t sysfs sys /sys
+mount -t devtmpfs devtmpfs /dev 2>/dev/null || {
+  mknod -m 600 /dev/console c 5 1
+  mknod -m 666 /dev/null    c 1 3
+}
+echo "Initramfs up. Spawning shell on /dev/console..."
+# 將 STDIN/STDOUT/STDERR 綁到 console，避免無 controlling TTY 直接退出
+exec /bin/sh -i </dev/console >/dev/console 2>&1
